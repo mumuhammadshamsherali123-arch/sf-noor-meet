@@ -83,7 +83,8 @@ input{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid v
 <div id="toast"></div>
 
 <script>
-const JITSI_DOMAIN="meet.jit.si";
+const JAAS_APP="vpaas-magic-cookie-fcc2acd5b55c4eb4acb4d4dd13f929ba",API_URL="https://sf-noor-meet-api.onrender.com";
+let JITSI_DOMAIN="meet.jit.si",jwt=null,hostKey=null;
 const $=id=>document.getElementById(id);
 let api=null,roomCode="";
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2800)}
@@ -92,21 +93,24 @@ function newCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";const r=c
 function link(){return location.origin+location.pathname+"?room="+encodeURIComponent(roomCode)}
 try{$("nm").value=localStorage.getItem("sf_name")||""}catch(e){}
 const q=new URLSearchParams(location.search).get("room");if(q)$("rc").value=clean(q);
-$("mk").onclick=()=>{$("rc").value=newCode();toast("نیا کوڈ بن گیا، اب «شامل ہوں» دبائیں")};
+async function post(path,obj){const c=new AbortController(),tm=setTimeout(()=>c.abort(),60000);try{const r=await fetch(API_URL+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(obj),signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(tm)}}
+$("mk").onclick=async()=>{toast("نیا کوڈ بن رہا ہے...");try{const j=await post("/create",{});$("rc").value=j.room;try{localStorage.setItem("sf_host_"+j.room,j.hostKey)}catch(e){}toast("نیا کوڈ بن گیا، آپ ہوسٹ ہیں۔ اب «شامل ہوں» دبائیں")}catch(e){$("rc").value=newCode();toast("نیا کوڈ بن گیا (سادہ موڈ)، اب «شامل ہوں» دبائیں")}};
 $("join").onclick=join;
-function loadApi(){return new Promise((ok,no)=>{if(window.JitsiMeetExternalAPI)return ok();const s=document.createElement("script");s.src="https://"+JITSI_DOMAIN+"/external_api.js";s.onload=ok;s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
+function loadApi(){return new Promise((ok,no)=>{if(window.JitsiMeetExternalAPI)return ok();const s=document.createElement("script");s.src=JITSI_DOMAIN==="8x8.vc"?"https://8x8.vc/"+JAAS_APP+"/external_api.js":"https://"+JITSI_DOMAIN+"/external_api.js";s.onload=ok;s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
 async function join(){
  const name=$("nm").value.trim();roomCode=clean($("rc").value);
  if(!name){toast("پہلے اپنا نام لکھیں");return}
  if(roomCode.length<6){toast("میٹنگ کوڈ کم از کم 6 حرف کا ہو، یا «نئی مجلس بنائیں» دبائیں");return}
  try{localStorage.setItem("sf_name",name)}catch(e){}
- $("join").disabled=true;toast("مجلس کھل رہی ہے...");
+ $("join").disabled=true;toast("مجلس کھل رہی ہے... (پہلی بار ایک منٹ لگ سکتا ہے)");
+ jwt=null;JITSI_DOMAIN="meet.jit.si";
+ try{let hk=null;try{hk=localStorage.getItem("sf_host_"+roomCode)}catch(e){}const j=await post("/token",{room:roomCode,name:name,hostKey:hk});if(j.jwt){jwt=j.jwt;JITSI_DOMAIN="8x8.vc";if(j.moderator)toast("آپ اس مجلس کے ہوسٹ ہیں")}}catch(e){toast("پکی سروس ابھی نہیں ملی، سادہ موڈ میں کھل رہی ہے")}
  try{await loadApi()}catch(e){$("join").disabled=false;toast("ویڈیو سروس نہیں کھل سکی۔ انٹرنیٹ دیکھیں اور دوبارہ کوشش کریں");return}
  $("join").disabled=false;
  $("lobby").style.display="none";$("room").style.display="flex";$("rbadge").textContent=roomCode;
  history.replaceState(null,"","?room="+encodeURIComponent(roomCode));
  api=new JitsiMeetExternalAPI(JITSI_DOMAIN,{
-  roomName:"SFNoorMeet-"+roomCode,parentNode:$("jitsi"),width:"100%",height:"100%",
+  roomName:jwt?JAAS_APP+"/"+roomCode:"SFNoorMeet-"+roomCode,jwt:jwt||undefined,parentNode:$("jitsi"),width:"100%",height:"100%",
   userInfo:{displayName:name},
   configOverwrite:{prejoinPageEnabled:true,disableDeepLinking:true,subject:"SF Noor Meet",defaultLanguage:"en",disableThirdPartyRequests:true},
   interfaceConfigOverwrite:{SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,MOBILE_APP_PROMO:false,APP_NAME:"SF Noor Meet",NATIVE_APP_NAME:"SF Noor Meet",DEFAULT_REMOTE_DISPLAY_NAME:"مہمان"}
