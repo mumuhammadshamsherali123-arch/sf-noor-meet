@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#041d15">
+<title>SF Noor Meet | اسلامی مجلس</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SF Noor Meet">
+<style>
+:root{--d:#041d15;--m:#0a3628;--m2:#0f4d39;--g:#d4af37;--gl:#f3e5ab;--red:#d9383a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--d);color:#f8f9fa;font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic",Tahoma,Arial,sans-serif;overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+.ar{font-family:"Amiri","Noto Naskh Arabic",serif}
+#lobby{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto;background:radial-gradient(circle at 50% 20%,var(--m),var(--d) 75%)}
+.card{width:100%;max-width:440px;background:#041d15f2;border:2px solid var(--g);border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 10px 30px #000a}
+.bis{font-size:25px;color:var(--g);margin-bottom:8px;line-height:1.9}
+.logo{font-family:Georgia,serif;font-size:30px;color:var(--g);letter-spacing:1px}
+.sub{font-size:14px;color:#cfd8d3;margin:6px 0 16px;line-height:1.9}
+input{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid var(--g);background:#06281e;color:#fff;font-size:16px;text-align:center;font-family:inherit;outline:none}
+.gold{display:block;width:100%;margin-top:10px;padding:13px;border-radius:10px;background:linear-gradient(135deg,#b8860b,var(--g));color:#041d15;font-weight:bold;font-size:17px}
+.ghost{display:block;width:100%;margin-top:10px;padding:11px;border-radius:10px;background:transparent;border:1px solid var(--g);color:var(--gl);font-size:15px}
+.note{font-size:12px;color:#9fb5aa;margin-top:14px;line-height:1.9}
+#room{position:fixed;inset:0;display:none;flex-direction:column;background:var(--d)}
+#bar{display:flex;align-items:center;gap:6px;padding:6px 8px;padding-top:calc(6px + env(safe-area-inset-top));background:linear-gradient(90deg,#02120d,var(--m),#02120d);border-bottom:1.5px solid var(--g)}
+#bar .t{font-family:Georgia,serif;color:var(--g);font-size:16px;flex:1;white-space:nowrap}
+.chip{background:#d4af3726;border:1px solid var(--g);color:var(--gl);padding:5px 10px;border-radius:18px;font-size:12px;direction:ltr;white-space:nowrap}
+.ib{width:38px;height:38px;border-radius:50%;background:var(--m);border:1px solid var(--g);font-size:17px;flex:none}
+.ib.leave{background:var(--red);border-color:var(--red)}
+#jitsi{flex:1;min-height:0;background:#000}
+#jitsi iframe{border:0}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:70%;overflow-y:auto;background:#031711;border-top:2px solid var(--g);border-radius:18px 18px 0 0;padding:16px;transform:translateY(105%);transition:.28s;z-index:5}
+#sheet.on{transform:none}
+.ayah{background:var(--m);border:1px solid var(--g);border-radius:12px;padding:12px;margin-bottom:12px;text-align:center}
+.ayah .a{font-size:24px;color:var(--g);line-height:2}
+.ayah p{font-size:13px;margin:4px 0 8px;line-height:1.9}
+.tb{background:#06281e;border:1px solid var(--g);border-radius:12px;padding:14px;text-align:center}
+.cnt{font-size:44px;color:var(--g);font-weight:bold;margin:4px 0}
+.sm{display:inline-block;width:auto;padding:8px 18px;font-size:14px;margin:4px}
+#toast{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90%;text-align:center;line-height:1.8}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<div id="lobby">
+ <div class="card">
+  <div class="bis ar">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</div>
+  <div class="logo">SF Noor Meet</div>
+  <div class="sub">آن لائن درسِ قرآن، مجلس اور دینی میٹنگ<br>اصل ویڈیو میٹنگ، لنک سے کوئی بھی شامل ہو سکتا ہے</div>
+  <input id="nm" placeholder="اپنا نام لکھیں" maxlength="40" autocomplete="name">
+  <input id="rc" placeholder="میٹنگ کوڈ (مثلاً NOOR-4821)" dir="ltr" maxlength="40" autocapitalize="characters">
+  <button class="gold" id="join">مجلس میں شامل ہوں</button>
+  <button class="ghost" id="mk">✦ نئی مجلس بنائیں (نیا کوڈ)</button>
+  <div class="note">جس کے ساتھ مجلس کرنی ہو اسے یہی کوڈ یا اندر سے «لنک کاپی» کیا ہوا لنک بھیج دیں۔ کوڈ لمبا اور اپنا بنایا ہوا رکھیں تاکہ کوئی انجان شامل نہ ہو۔ پہلی بار کیمرہ اور مائیک کی اجازت مانگی جائے گی۔</div>
+ </div>
+</div>
+
+<div id="room">
+ <div id="bar">
+  <button class="ib leave" id="leave" aria-label="ختم کریں">✕</button>
+  <button class="ib" id="tools" aria-label="دینی ٹولز">📿</button>
+  <button class="ib" id="copy" aria-label="لنک کاپی">🔗</button>
+  <span class="chip" id="rbadge">Room</span>
+  <span class="t" style="text-align:left">SF Noor Meet</span>
+ </div>
+ <div id="jitsi"></div>
+</div>
+
+<div id="sheet">
+ <div class="ayah"><div class="a ar" id="aA"></div><p id="aU"></p>
+  <button class="gold sm" id="aNext">اگلی آیت</button><button class="gold sm" id="aShare">چیٹ میں شیئر کریں</button></div>
+ <div class="tb"><div style="font-size:14px;color:var(--gl)">ڈیجیٹل تسبیح</div><div class="cnt" id="tc">0</div>
+  <div style="font-size:12px;color:#9fb5aa" id="tr"></div>
+  <button class="gold sm" id="tp">+1 تسبیح پڑھیں</button><button class="ghost sm" id="tz">ری سیٹ</button></div>
+ <button class="ghost" id="sclose" style="margin-top:12px">بند کریں</button>
+</div>
+<div id="toast"></div>
+
+<script>
+const JITSI_DOMAIN="meet.jit.si";
+const $=id=>document.getElementById(id);
+let api=null,roomCode="";
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2800)}
+function clean(c){return (c||"").toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,40)}
+function newCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";const r=crypto.getRandomValues(new Uint32Array(8));for(const x of r)s+=a[x%a.length];return "NOOR-"+s.slice(0,4)+"-"+s.slice(4)}
+function link(){return location.origin+location.pathname+"?room="+encodeURIComponent(roomCode)}
+try{$("nm").value=localStorage.getItem("sf_name")||""}catch(e){}
+const q=new URLSearchParams(location.search).get("room");if(q)$("rc").value=clean(q);
+$("mk").onclick=()=>{$("rc").value=newCode();toast("نیا کوڈ بن گیا، اب «شامل ہوں» دبائیں")};
+$("join").onclick=join;
+function loadApi(){return new Promise((ok,no)=>{if(window.JitsiMeetExternalAPI)return ok();const s=document.createElement("script");s.src="https://"+JITSI_DOMAIN+"/external_api.js";s.onload=ok;s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
+async function join(){
+ const name=$("nm").value.trim();roomCode=clean($("rc").value);
+ if(!name){toast("پہلے اپنا نام لکھیں");return}
+ if(roomCode.length<6){toast("میٹنگ کوڈ کم از کم 6 حرف کا ہو، یا «نئی مجلس بنائیں» دبائیں");return}
+ try{localStorage.setItem("sf_name",name)}catch(e){}
+ $("join").disabled=true;toast("مجلس کھل رہی ہے...");
+ try{await loadApi()}catch(e){$("join").disabled=false;toast("ویڈیو سروس نہیں کھل سکی۔ انٹرنیٹ دیکھیں اور دوبارہ کوشش کریں");return}
+ $("join").disabled=false;
+ $("lobby").style.display="none";$("room").style.display="flex";$("rbadge").textContent=roomCode;
+ history.replaceState(null,"","?room="+encodeURIComponent(roomCode));
+ api=new JitsiMeetExternalAPI(JITSI_DOMAIN,{
+  roomName:"SFNoorMeet-"+roomCode,parentNode:$("jitsi"),width:"100%",height:"100%",
+  userInfo:{displayName:name},
+  configOverwrite:{prejoinPageEnabled:true,disableDeepLinking:true,subject:"SF Noor Meet",defaultLanguage:"en",disableThirdPartyRequests:true},
+  interfaceConfigOverwrite:{SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,MOBILE_APP_PROMO:false,APP_NAME:"SF Noor Meet",NATIVE_APP_NAME:"SF Noor Meet",DEFAULT_REMOTE_DISPLAY_NAME:"مہمان"}
+ });
+ api.addListener("readyToClose",leave);
+}
+function leave(){try{api&&api.dispose()}catch(e){}api=null;$("jitsi").innerHTML="";$("room").style.display="none";$("lobby").style.display="flex";$("sheet").classList.remove("on")}
+$("leave").onclick=()=>{if(confirm("مجلس سے باہر نکلنا ہے؟"))leave()};
+$("copy").onclick=async()=>{const t="السلام علیکم! SF Noor Meet کی مجلس میں شامل ہوں:\n"+link()+"\nکوڈ: "+roomCode;
+ try{if(navigator.share){await navigator.share({text:t});return}}catch(e){}
+ try{await navigator.clipboard.writeText(t);toast("دعوت کاپی ہو گئی، کسی کو بھیج دیں")}catch(e){prompt("یہ دعوت کاپی کر لیں:",t)}};
+$("tools").onclick=()=>$("sheet").classList.toggle("on");$("sclose").onclick=()=>$("sheet").classList.remove("on");
+
+const AY=[["رَبِّ زِدْنِي عِلْمًا","اے میرے رب! میرے علم میں اضافہ فرما۔ (سورۃ طٰہٰ: 114)"],
+["رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ","اے ہمارے رب! ہمیں دنیا میں بھلائی دے اور آخرت میں بھی بھلائی دے اور ہمیں آگ کے عذاب سے بچا۔ (سورۃ البقرۃ: 201)"],
+["حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ","ہمیں اللہ کافی ہے اور وہ بہترین کارساز ہے۔ (سورۃ آلِ عمران: 173)"],
+["رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي","اے میرے رب! میرا سینہ کھول دے اور میرا کام آسان کر دے۔ (سورۃ طٰہٰ: 25-26)"]];
+let ai=0;function showA(){$("aA").textContent=AY[ai][0];$("aU").textContent=AY[ai][1]}showA();
+$("aNext").onclick=()=>{ai=(ai+1)%AY.length;showA()};
+$("aShare").onclick=()=>{if(!api){return}try{api.executeCommand("sendChatMessage","📖 "+AY[ai][0]+" — "+AY[ai][1]);toast("چیٹ میں بھیج دیا")}catch(e){toast("چیٹ میں نہیں بھیجا جا سکا")}};
+let tc=0;try{tc=+localStorage.getItem("sf_tasbeeh")||0}catch(e){}
+function showT(){$("tc").textContent=tc;$("tr").textContent=tc?("دور: "+Math.floor(tc/33)+" · اس دور میں: "+(tc%33)+"/33"):""}showT();
+$("tp").onclick=()=>{tc++;showT();try{localStorage.setItem("sf_tasbeeh",tc)}catch(e){}if(tc%33===0&&navigator.vibrate)navigator.vibrate(120)};
+$("tz").onclick=()=>{tc=0;showT();try{localStorage.setItem("sf_tasbeeh",0)}catch(e){}};
+if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
