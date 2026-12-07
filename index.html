@@ -57,7 +57,7 @@ input{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid v
   <input id="rc" placeholder="میٹنگ کوڈ (مثلاً NOOR-4821)" dir="ltr" maxlength="40" autocapitalize="characters">
   <button class="gold" id="join">مجلس میں شامل ہوں</button>
   <button class="ghost" id="mk">✦ نئی مجلس بنائیں (نیا کوڈ)</button>
-  <div class="note">جس کے ساتھ مجلس کرنی ہو اسے یہی کوڈ یا اندر سے «لنک کاپی» کیا ہوا لنک بھیج دیں۔ کوڈ لمبا اور اپنا بنایا ہوا رکھیں تاکہ کوئی انجان شامل نہ ہو۔ پہلی بار کیمرہ اور مائیک کی اجازت مانگی جائے گی۔</div>
+  <div class="note">جس کے ساتھ مجلس کرنی ہو اسے یہی کوڈ یا اندر سے «لنک کاپی» کیا ہوا لنک بھیج دیں۔ کوڈ لمبا اور اپنا بنایا ہوا رکھیں تاکہ کوئی انجان شامل نہ ہو۔ پہلی بار کیمرہ اور مائیک کی اجازت مانگی جائے گی۔<br>اگر لنک WhatsApp کے اندر کھلے اور کیمرہ نہ چلے تو ⋮ مینو سے «Chrome میں کھولیں» چنیں۔</div>
  </div>
 </div>
 
@@ -96,6 +96,7 @@ const q=new URLSearchParams(location.search).get("room");if(q)$("rc").value=clea
 async function post(path,obj){const c=new AbortController(),tm=setTimeout(()=>c.abort(),60000);try{const r=await fetch(API_URL+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(obj),signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(tm)}}
 $("mk").onclick=async()=>{toast("نیا کوڈ بن رہا ہے...");try{const j=await post("/create",{});$("rc").value=j.room;try{localStorage.setItem("sf_host_"+j.room,j.hostKey)}catch(e){}toast("نیا کوڈ بن گیا، آپ ہوسٹ ہیں۔ اب «شامل ہوں» دبائیں")}catch(e){$("rc").value=newCode();toast("نیا کوڈ بن گیا (سادہ موڈ)، اب «شامل ہوں» دبائیں")}};
 $("join").onclick=join;
+try{fetch(API_URL+"/").catch(()=>{})}catch(e){}
 function loadApi(){return new Promise((ok,no)=>{if(window.JitsiMeetExternalAPI)return ok();const s=document.createElement("script");s.src=JITSI_DOMAIN==="8x8.vc"?"https://8x8.vc/"+JAAS_APP+"/external_api.js":"https://"+JITSI_DOMAIN+"/external_api.js";s.onload=ok;s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
 async function join(){
  const name=$("nm").value.trim();roomCode=clean($("rc").value);
@@ -103,8 +104,15 @@ async function join(){
  if(roomCode.length<6){toast("میٹنگ کوڈ کم از کم 6 حرف کا ہو، یا «نئی مجلس بنائیں» دبائیں");return}
  try{localStorage.setItem("sf_name",name)}catch(e){}
  $("join").disabled=true;toast("مجلس کھل رہی ہے... (پہلی بار ایک منٹ لگ سکتا ہے)");
- jwt=null;JITSI_DOMAIN="meet.jit.si";
- try{let hk=null;try{hk=localStorage.getItem("sf_host_"+roomCode)}catch(e){}const j=await post("/token",{room:roomCode,name:name,hostKey:hk});if(j.jwt){jwt=j.jwt;JITSI_DOMAIN="8x8.vc";if(j.moderator)toast("آپ اس مجلس کے ہوسٹ ہیں")}}catch(e){toast("پکی سروس ابھی نہیں ملی، سادہ موڈ میں کھل رہی ہے")}
+ jwt=null;
+ let hk=null;try{hk=localStorage.getItem("sf_host_"+roomCode)}catch(e){}
+ let got=false;
+ for(let i=0;i<3&&!got;i++){
+  try{const j=await post("/token",{room:roomCode,name:name,hostKey:hk});if(!j.jwt)throw 0;jwt=j.jwt;got=true;if(j.moderator)toast("آپ اس مجلس کے ہوسٹ ہیں")}
+  catch(e){if(i<2)toast("سرور جاگ رہا ہے، دوبارہ کوشش ہو رہی ہے ("+(i+2)+"/3)")}
+ }
+ if(!got){$("join").disabled=false;toast("مجلس کا سرور ابھی تیار نہیں۔ ایک منٹ بعد دوبارہ دبائیں۔");return}
+ JITSI_DOMAIN="8x8.vc";
  try{await loadApi()}catch(e){$("join").disabled=false;toast("ویڈیو سروس نہیں کھل سکی۔ انٹرنیٹ دیکھیں اور دوبارہ کوشش کریں");return}
  $("join").disabled=false;
  $("lobby").style.display="none";$("room").style.display="flex";$("rbadge").textContent=roomCode;
@@ -119,7 +127,7 @@ async function join(){
 }
 function leave(){try{api&&api.dispose()}catch(e){}api=null;$("jitsi").innerHTML="";$("room").style.display="none";$("lobby").style.display="flex";$("sheet").classList.remove("on")}
 $("leave").onclick=()=>{if(confirm("مجلس سے باہر نکلنا ہے؟"))leave()};
-$("copy").onclick=async()=>{const t="السلام علیکم! SF Noor Meet کی مجلس میں شامل ہوں:\n"+link()+"\nکوڈ: "+roomCode;
+$("copy").onclick=async()=>{const t="السلام علیکم! SF Noor Meet کی مجلس میں شامل ہوں:\n"+link()+"\nکوڈ: "+roomCode+"\n(لنک Chrome براؤزر میں کھولیں)";
  try{if(navigator.share){await navigator.share({text:t});return}}catch(e){}
  try{await navigator.clipboard.writeText(t);toast("دعوت کاپی ہو گئی، کسی کو بھیج دیں")}catch(e){prompt("یہ دعوت کاپی کر لیں:",t)}};
 $("tools").onclick=()=>$("sheet").classList.toggle("on");$("sclose").onclick=()=>$("sheet").classList.remove("on");
